@@ -1,9 +1,10 @@
 mod coverage;
+mod fastapi;
 mod ledger;
 mod matrix;
 mod replay;
 
-use serde::de::DeserializeOwned;
+use serde::{de::DeserializeOwned, Serialize};
 use serde_json::Value;
 use std::{
     env,
@@ -26,7 +27,7 @@ fn read_json<T: DeserializeOwned>(path: &str) -> Result<T> {
     serde_json::from_slice(&bytes).map_err(|error| format!("Invalid JSON file: {error}"))
 }
 
-fn write_new(path: &str, value: &Value) -> Result<()> {
+fn write_new<T: Serialize>(path: &str, value: &T) -> Result<()> {
     // Never replace a report, follow an existing symlink, or overwrite input.
     let data = serde_json::to_vec_pretty(value).map_err(|_| "Cannot encode JSON")?;
     let mut options = OpenOptions::new();
@@ -49,6 +50,15 @@ fn run(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
         Some("--version") if args.len() == 1 => {
             println!("seca {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        Some("fastapi-manifest") if args.len() >= 3 => {
+            let (manifest, output_path) = fastapi::export(&args[1], &args[2], &args[3..])?;
+            if let Some(path) = output_path {
+                return write_new(path, &manifest);
+            }
+            let output = serde_json::to_string_pretty(&manifest).map_err(|_| "Cannot encode manifest")?;
+            println!("{output}");
             Ok(())
         }
         Some("coverage-check") if args.len() == 5 => {
@@ -125,6 +135,7 @@ fn run(args: &[String]) -> Result<()> {
             "  seca --version\n",
             "  seca replay CONFIG.json NEW-REPORT.json --authorized [--allow-remote]\n",
             "  seca matrix-check MATRIX.json\n",
+            "  seca fastapi-manifest REVISION APP.py [--app NAME] [--watch PATH]... [--output NEW.json]\n",
             "  seca coverage-check BASE.json HEAD.json MATRIX.json TEST-RESULTS.json\n",
             "  seca log-init NEW-LOG.json TARGET SCOPE\n",
             "  seca log-add LOG.json FINDING.json NEW-LOG.json\n",

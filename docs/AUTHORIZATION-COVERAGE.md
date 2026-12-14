@@ -22,6 +22,22 @@ Publish test results from the test job for the proposed commit, using the same t
 
 The check treats an approved rule with a passing linked test as covered for that row. Draft rows and routes without an approved rule remain visible. Review the application policy to decide which roles and relationships need rows.
 
+## Generate FastAPI route manifests
+
+From the app's Git checkout, make the base and proposed commits available locally and pass their hashes to the exporter. The entrypoint and watched files use paths relative to the repository root.
+
+```sh
+seca fastapi-manifest "$BASE_SHA" app/main.py --watch app/security.py --output base-routes.json
+seca fastapi-manifest "$HEAD_SHA" app/main.py --watch app/security.py --output proposed-routes.json
+seca coverage-check base-routes.json proposed-routes.json matrix.json test-results.json
+```
+
+Use the app's actual entrypoint and omit `--watch` when it has no additional authorization files to track. Repeat `--watch` for shared policy, middleware, or configuration files outside the route modules. Use `--app NAME` for an app binding other than `app`. With `--output`, each manifest is written as UTF-8 to a new file. Without it, the command prints JSON to stdout.
+
+The exporter parses UTF-8 Python source from the two Git commits without importing the application. It supports module-level `FastAPI` and `APIRouter` declarations, literal HTTP route decorators, and static `include_router` calls within or across modules. Fingerprints include handler and decorator source, shared source in the route and parent modules, the router mounts, and any explicitly watched files. Changes to shared policy can mark multiple routes as modified.
+
+The manifest covers supported static HTTP declarations. Use an application-provided manifest for factories, runtime registration, mounted apps, or router imports that depend on custom module loading. Framework-generated documentation routes and WebSockets are outside this export. Use the same exporter version and arguments for both commits. The Rust integration test in this repository shows a newly added route reaching `coverage-check` without a hand-written route manifest.
+
 ## Sample pull request
 
 The [example inputs](../examples/coverage/) model a synthetic pull request that adds `GET /status`. From the extracted Windows archive, run these commands in PowerShell:
