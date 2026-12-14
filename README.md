@@ -8,6 +8,8 @@ Seca is a reusable Markdown skill for AI coding agents reviewing authorized webs
 
 **Status: [experimental v0.1.0-rc.1 prerelease](https://github.com/clouddddd34/Seca/releases/tag/v0.1.0-rc.1).** Local fixture and helper tests pass on Windows. A nine-run local benchmark found all planted bugs in every arm, with no detection advantage for Seca; the baseline finished faster. See [validation results](eval/RESULTS.md). There is no claim that Seca outperforms existing skills. Desktop application guidance is deferred until there is a desktop fixture.
 
+The local [v0.1.0-rc.2 candidate](docs/RELEASE-v0.1.0-rc.2.md) adds authorization matrix validation and report-only CI coverage for changed routes.
+
 [Benchmark v2](eval/v2/RESULTS.md) adds three local applications and stronger patch
 checks. Its 22 reviewed assessments are archived; one provider-blocked assessment and
 four pending runs leave the comparison incomplete. Concurrency remains an observed

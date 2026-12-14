@@ -47,6 +47,10 @@ fn write_new(path: &str, value: &Value) -> Result<()> {
 
 fn run(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        Some("--version") if args.len() == 1 => {
+            println!("seca {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         Some("coverage-check") if args.len() == 5 => {
             let report = coverage::check(
                 &read_json(&args[1])?,
@@ -118,6 +122,7 @@ fn run(args: &[String]) -> Result<()> {
         }
         _ => Err(concat!(
             "Usage:\n",
+            "  seca --version\n",
             "  seca replay CONFIG.json NEW-REPORT.json --authorized [--allow-remote]\n",
             "  seca matrix-check MATRIX.json\n",
             "  seca coverage-check BASE.json HEAD.json MATRIX.json TEST-RESULTS.json\n",
