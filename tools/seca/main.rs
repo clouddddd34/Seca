@@ -102,6 +102,7 @@ fn run(args: &[String]) -> Result<()> {
             "  seca log-init NEW-LOG.json TARGET SCOPE\n",
             "  seca log-add LOG.json FINDING.json NEW-LOG.json\n",
             "  seca log-check LOG.json\n",
+            "Authenticated replay requires SECA_REPLAY_ORIGIN and dedicated SECA_ token variables.\n",
             "Replay sends GET requests only. Flags declare scope; they do not establish ownership."
         )
         .into()),

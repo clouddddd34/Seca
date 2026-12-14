@@ -64,7 +64,8 @@ class ToolTests(unittest.TestCase):
                            {"label": "anonymous", "expected_status": 401}]}
 
     def invoke(self, *args):
-        environment = dict(os.environ, SECA_TEST_A="fake-secret-A", SECA_TEST_B="fake-secret-B")
+        environment = dict(os.environ, SECA_REPLAY_ORIGIN=self.origin,
+                           SECA_TEST_A="fake-secret-A", SECA_TEST_B="fake-secret-B")
         return subprocess.run([str(BINARY), *map(str, args)], env=environment, capture_output=True, text=True, timeout=20)
 
     def replay(self, authorized=True):

@@ -36,7 +36,8 @@ class EndToEndTests(unittest.TestCase):
                 request.write_text(json.dumps(config))
                 binary = ROOT / "target/debug" / ("seca.exe" if os.name == "nt" else "seca")
                 result = subprocess.run([str(binary), "replay", str(request), str(report), "--authorized"],
-                    env=dict(os.environ, SECA_BOB_TOKEN="fixture-bob", SECA_ALICE_TOKEN="fixture-alice"),
+                    env=dict(os.environ, SECA_REPLAY_ORIGIN=f"http://127.0.0.1:{port}",
+                             SECA_BOB_TOKEN="fixture-bob", SECA_ALICE_TOKEN="fixture-alice"),
                     capture_output=True, text=True, timeout=20)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 observations = json.loads(report.read_text())["observations"]

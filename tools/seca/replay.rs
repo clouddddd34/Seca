@@ -39,20 +39,33 @@ struct Expectation {
     value: Value,
 }
 
-fn validate_url(config: &Config, remote: bool) -> Result<Url> {
-    let scope = Url::parse(&config.scope_origin).map_err(|_| "Invalid scope origin")?;
-    let url = Url::parse(&config.url).map_err(|_| "Invalid target URL")?;
-    for item in [&scope, &url] {
-        if !matches!(item.scheme(), "http" | "https")
-            || item.host_str().is_none()
-            || !item.username().is_empty()
-            || item.password().is_some()
-            || item.fragment().is_some()
-        {
-            return Err("URLs must be HTTP(S) without user information or fragments".into());
-        }
+const CREDENTIAL_ORIGIN_ENV: &str = "SECA_REPLAY_ORIGIN";
+
+fn parse_web_url(input: &str) -> Result<Url> {
+    let url = Url::parse(input).map_err(|_| "Invalid URL")?;
+    if !matches!(url.scheme(), "http" | "https")
+        || url.host_str().is_none()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+    {
+        return Err("URLs must be HTTP(S) without user information or fragments".into());
     }
-    if scope.path() != "/" || scope.query().is_some() || scope.origin() != url.origin() {
+    Ok(url)
+}
+
+fn parse_origin(input: &str) -> Result<Url> {
+    let origin = parse_web_url(input)?;
+    if origin.path() != "/" || origin.query().is_some() {
+        return Err("An origin must contain only a scheme, host and optional port".into());
+    }
+    Ok(origin)
+}
+
+fn validate_url(config: &Config, remote: bool) -> Result<Url> {
+    let scope = parse_origin(&config.scope_origin)?;
+    let url = parse_web_url(&config.url)?;
+    if scope.origin() != url.origin() {
         return Err("Target must match the exact configured scheme, host and port".into());
     }
     // Only literal loopback IPs qualify. DNS names cannot bypass the remote gate.
@@ -73,12 +86,42 @@ fn validate_url(config: &Config, remote: bool) -> Result<Url> {
     Ok(url)
 }
 
+fn validate_credential_origin(url: &Url, trusted_origin: Option<&str>) -> Result<()> {
+    let trusted_origin = trusted_origin.ok_or("Set SECA_REPLAY_ORIGIN for authenticated replay")?;
+    let origin = parse_origin(trusted_origin).map_err(|_| "Invalid SECA_REPLAY_ORIGIN")?;
+    if origin.origin() != url.origin() {
+        return Err("Target must match the trusted origin in SECA_REPLAY_ORIGIN".into());
+    }
+    Ok(())
+}
+
+fn validate_token_name(name: &str) -> Result<()> {
+    let valid_name = name.strip_prefix("SECA_").is_some_and(|suffix| {
+        !suffix.is_empty()
+            && suffix
+                .bytes()
+                .all(|byte| byte.is_ascii_uppercase() || byte.is_ascii_digit() || byte == b'_')
+    });
+    if !valid_name || name == CREDENTIAL_ORIGIN_ENV {
+        return Err("Use a dedicated SECA_ token environment variable with uppercase ASCII letters, digits or underscores".into());
+    }
+    Ok(())
+}
+
 pub fn execute(value: Value, remote: bool) -> Result<Value> {
     let config: Config =
         serde_json::from_value(value).map_err(|_| "Invalid replay configuration")?;
     let url = validate_url(&config, remote)?;
     if !(1..=8).contains(&config.accounts.len()) {
         return Err("Use 1 to 8 accounts".into());
+    }
+    if config
+        .accounts
+        .iter()
+        .any(|account| account.token_env.is_some())
+    {
+        let trusted_origin = std::env::var(CREDENTIAL_ORIGIN_ENV).ok();
+        validate_credential_origin(&url, trusted_origin.as_deref())?;
     }
     let mut labels = HashSet::new();
     let mut tokens = Vec::new();
@@ -104,6 +147,7 @@ pub fn execute(value: Value, remote: bool) -> Result<Value> {
         }
         tokens.push(match &account.token_env {
             Some(name) => {
+                validate_token_name(name)?;
                 let token = std::env::var(name)
                     .map_err(|_| "A configured token environment variable is missing")?;
                 if token.trim().is_empty() {
@@ -219,5 +263,41 @@ mod tests {
         )
         .is_err());
         assert!(validate_url(&config("file:///tmp/file", "file:///"), false).is_err());
+    }
+
+    #[test]
+    fn requires_a_dedicated_token_variable() {
+        assert!(validate_token_name("SECA_TEST_1").is_ok());
+        for name in [
+            "CI_TOKEN",
+            "seca_TEST",
+            "SECA_",
+            "SECA_bad",
+            "SECA_A=B",
+            CREDENTIAL_ORIGIN_ENV,
+        ] {
+            assert!(validate_token_name(name).is_err(), "accepted {name}");
+        }
+    }
+
+    #[test]
+    fn credential_origin_must_match_scheme_host_and_port() {
+        let url = Url::parse("https://fixture.test/items").unwrap();
+        assert!(validate_credential_origin(&url, Some("https://fixture.test:443")).is_ok());
+        for origin in [
+            "http://fixture.test",
+            "https://other.test",
+            "https://fixture.test:8443",
+            "https://fixture.test/path",
+            "https://fixture.test/?query",
+            "https://fixture.test/#fragment",
+            "https://user@fixture.test",
+        ] {
+            assert!(
+                validate_credential_origin(&url, Some(origin)).is_err(),
+                "accepted {origin}"
+            );
+        }
+        assert!(validate_credential_origin(&url, None).is_err());
     }
 }

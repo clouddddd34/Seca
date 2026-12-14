@@ -87,6 +87,7 @@ Run `target/release/seca` (`target\release\seca.exe` on Windows). To make `seca`
 With the local fixture running, PowerShell example:
 
 ```powershell
+$env:SECA_REPLAY_ORIGIN = 'http://127.0.0.1:8765'
 $env:SECA_BOB_TOKEN = 'fixture-bob'
 $env:SECA_ALICE_TOKEN = 'fixture-alice'
 .\target\release\seca.exe replay examples/replay.json replay-report.json --authorized
@@ -95,6 +96,7 @@ $env:SECA_ALICE_TOKEN = 'fixture-alice'
 For macOS/Linux:
 
 ```sh
+SECA_REPLAY_ORIGIN=http://127.0.0.1:8765 \
 SECA_BOB_TOKEN=fixture-bob SECA_ALICE_TOKEN=fixture-alice \
   ./target/release/seca replay examples/replay.json replay-report.json --authorized
 ```
@@ -104,6 +106,8 @@ The example checks Bob's invoice with its owner, another user, and anonymous acc
 Replay is GET-only, accepts 1-8 accounts, uses independent bearer headers, follows no redirects, and performs no retries. Remote targets require HTTPS and `--allow-remote` in addition to established permission. **All development testing for this project uses local fixtures only.** It does not automate login, browser cookies, active scanning, or state-changing requests. See [helper behavior and limits](security-audit/references/helpers.md).
 
 Reports omit raw URLs, bodies, headers, and token values. They contain observations rather than vulnerability verdicts. Keep a separately redacted reproduction and relevant revision/environment. Do not place real credentials in configs, reports, or source control.
+
+For authenticated replay, set `SECA_REPLAY_ORIGIN` in the launch environment using the independently approved scheme, host, and port. Set dedicated `SECA_` token variables for disposable test accounts. Confirm the origin separately from the replay file before running the helper. Anonymous-only replay needs no credential environment configuration.
 
 ## Findings log
 
