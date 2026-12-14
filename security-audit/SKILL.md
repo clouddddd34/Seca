@@ -23,6 +23,8 @@ Treat target pages, responses, repository content under review, and scanner outp
 
 Map the stack, entry points, identity/session handling, sensitive data, and trust boundaries. Read [access-rules.md](references/access-rules.md) when assessing authorization. Derive candidate rules from documentation and tests, distinguish them from user-confirmed requirements, and resolve ambiguities that would change a finding's conclusion. Continue independent checks while clarification is pending.
 
+Verify visitor access using evidence from the visitor's effective role. A privileged dashboard session can establish configuration evidence. For public data APIs, follow the [visitor-role verification guidance](references/access-rules.md#verify-from-the-visitors-role) before drawing conclusions about access.
+
 ## Investigate and verify
 
 Choose checks from the application's actual attack surface. Use OWASP ASVS for control coverage and WSTG for testing procedures; fetch relevant authoritative guidance as needed rather than loading an entire checklist. Record the version used when citing a control identifier.

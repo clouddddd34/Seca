@@ -9,6 +9,14 @@ Build a compact matrix for the relevant workflows. Request test accounts through
 | Member A | Different organization's invoice | Read | Deny | Tenant isolation tests | Inferred |
 | Anonymous | Private invoice | Read | Deny | Product requirement | Confirmed |
 
+## Verify from the visitor's role
+
+Use the actor and access path named in the rule when judging the evidence. For anonymous access, look for the application team's existing regression results from a clean signed-out context with no inherited login or privileged credentials. For member access, use results attributed to the corresponding ordinary test role. A dashboard session or elevated database connection can show configuration and establish that a synthetic fixture exists. It cannot establish what a visitor can read through the application.
+
+Use application-owned tests against synthetic fixtures. For example, a test report can show that a signed-out visitor received the expected public sample and that a private sample was withheld. The public sample confirms the relevant read path works. Record the roles, expected outcomes, revision, environment, and test reference. When the project supplies a route manifest, reviewed matrix, and test results, use the existing Rust `seca coverage-check` command to report missing or incomplete links. A coverage report reflects the supplied test evidence.
+
+For Supabase, inspect the configured Data API schemas, effective `anon` grants, and applicable [row-level security policies](https://supabase.com/docs/guides/database/postgres/row-level-security). Consider whether policies apply through the interface the app exposes, including relevant views or functions. A [publishable or legacy `anon` key](https://supabase.com/docs/guides/getting-started/api-keys) in the frontend identifies the client access path. Record specific policy conclusions separately from observations of frontend assets. If applicable policy evidence or visitor-role results are unavailable, state which access claim remains unverified.
+
 ## Store the matrix in the repository
 
 Run `seca matrix-check MATRIX.json` to validate a version 1 JSON matrix. See `examples/authorization-matrix.json` in the Seca source checkout for three rows drawn from the local FastAPI fixture. Use the route's uppercase HTTP method and exact framework path template, such as `/invoices/{invoice_id}`. Give each row a unique `id` and fill in `role`, `relationship`, and `action` with lowercase identifiers using letters, digits, underscores, or hyphens.
