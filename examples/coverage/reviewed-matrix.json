@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "status-anonymous",
+      "method": "GET",
+      "path": "/status",
+      "role": "anonymous",
+      "relationship": "public",
+      "action": "read",
+      "decision": "allow",
+      "review": "approved",
+      "rule_source": "Synthetic sample PR requirement for a public status route",
+      "test_ref": "example::status_is_public"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "revision": "2222222222222222222222222222222222222222",
+  "tests": [
+    {
+      "test_ref": "example::status_is_public",
+      "status": "passed"
+    }
+  ]
+}

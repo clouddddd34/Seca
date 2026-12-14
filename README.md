@@ -113,6 +113,8 @@ For authenticated replay, set `SECA_REPLAY_ORIGIN` in the launch environment usi
 
 Run `seca matrix-check examples/authorization-matrix.json` from the source checkout. It validates the versioned matrix and lists draft rules and missing test links in JSON. The included FastAPI example shows a reviewed rule with a test link, a reviewed rule missing a test link, and a rule awaiting a decision. See the [matrix format](security-audit/references/access-rules.md#store-the-matrix-in-the-repository).
 
+Use `seca coverage-check` in CI to report coverage gaps on added and modified routes. See [CI inputs and the sample pull request](docs/AUTHORIZATION-COVERAGE.md).
+
 ## Findings log
 
 Copy the [template](security-audit/assets/finding.json) into your assessment workspace and replace its example text with actual observations. Using the installed CLI:

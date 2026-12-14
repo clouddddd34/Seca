@@ -1,3 +1,4 @@
+mod coverage;
 mod ledger;
 mod matrix;
 mod replay;
@@ -46,6 +47,17 @@ fn write_new(path: &str, value: &Value) -> Result<()> {
 
 fn run(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        Some("coverage-check") if args.len() == 5 => {
+            let report = coverage::check(
+                &read_json(&args[1])?,
+                &read_json(&args[2])?,
+                &read_json(&args[3])?,
+                &read_json(&args[4])?,
+            )?;
+            let output = serde_json::to_string_pretty(&report).map_err(|_| "Cannot encode report")?;
+            println!("{output}");
+            Ok(())
+        }
         Some("matrix-check") if args.len() == 2 => {
             let report = matrix::check(&read_json(&args[1])?)?;
             let output = serde_json::to_string_pretty(&report).map_err(|_| "Cannot encode report")?;
@@ -108,6 +120,7 @@ fn run(args: &[String]) -> Result<()> {
             "Usage:\n",
             "  seca replay CONFIG.json NEW-REPORT.json --authorized [--allow-remote]\n",
             "  seca matrix-check MATRIX.json\n",
+            "  seca coverage-check BASE.json HEAD.json MATRIX.json TEST-RESULTS.json\n",
             "  seca log-init NEW-LOG.json TARGET SCOPE\n",
             "  seca log-add LOG.json FINDING.json NEW-LOG.json\n",
             "  seca log-check LOG.json\n",

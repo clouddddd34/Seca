@@ -1,0 +1,22 @@
+name: Authorization coverage example
+
+"on": pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  coverage-example:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.93.0 --profile minimal
+      - name: Test the Rust CLI
+        run: cargo +1.93.0 test --locked
+      - name: Show the sample PR before review
+        run: cargo +1.93.0 run --locked -- coverage-check examples/coverage/base.json examples/coverage/proposed.json examples/authorization-matrix.json examples/coverage/test-results.json
+      - name: Show the sample PR after review
+        run: cargo +1.93.0 run --locked -- coverage-check examples/coverage/base.json examples/coverage/proposed.json examples/coverage/reviewed-matrix.json examples/coverage/test-results.json

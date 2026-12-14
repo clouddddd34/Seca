@@ -8,22 +8,22 @@ use std::collections::HashSet;
 #[serde(deny_unknown_fields)]
 pub struct Matrix {
     schema_version: u32,
-    rules: Vec<Rule>,
+    pub(crate) rules: Vec<Rule>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Rule {
-    id: String,
-    method: String,
-    path: String,
+pub(crate) struct Rule {
+    pub(crate) id: String,
+    pub(crate) method: String,
+    pub(crate) path: String,
     role: String,
     relationship: String,
     action: String,
     decision: Decision,
     review: Review,
     rule_source: Option<String>,
-    test_ref: Option<String>,
+    pub(crate) test_ref: Option<String>,
 }
 
 #[derive(Deserialize, PartialEq, Eq)]
@@ -48,7 +48,31 @@ fn valid_identifier(value: &str) -> bool {
         })
 }
 
+pub(crate) fn validate_route(method: &str, path: &str) -> Result<()> {
+    if Method::from_bytes(method.as_bytes()).is_err()
+        || method.bytes().any(|byte| byte.is_ascii_lowercase())
+    {
+        return Err("method must be an uppercase HTTP method".into());
+    }
+    if !path.starts_with('/')
+        || path.starts_with("//")
+        || path.contains(['?', '#', '\\'])
+        || path.chars().any(|ch| ch.is_whitespace() || ch.is_control())
+    {
+        return Err("path must be a route template without a host, query, or fragment".into());
+    }
+    Ok(())
+}
+
+pub(crate) fn valid_reference(value: &str) -> bool {
+    !value.is_empty() && value.trim() == value && !value.chars().any(char::is_control)
+}
+
 impl Rule {
+    pub(crate) fn is_approved(&self) -> bool {
+        self.review == Review::Approved
+    }
+
     fn validate(&self) -> Result<()> {
         for (field, value) in [
             ("id", &self.id),
@@ -60,34 +84,21 @@ impl Rule {
                 return Err(format!("{field} needs a lowercase identifier"));
             }
         }
-        if Method::from_bytes(self.method.as_bytes()).is_err()
-            || self.method.bytes().any(|byte| byte.is_ascii_lowercase())
-        {
-            return Err("method must be an uppercase HTTP method".into());
-        }
-        if !self.path.starts_with('/')
-            || self.path.starts_with("//")
-            || self.path.contains(['?', '#', '\\'])
-            || self
-                .path
-                .chars()
-                .any(|ch| ch.is_whitespace() || ch.is_control())
-        {
-            return Err("path must be a route template without a host, query, or fragment".into());
-        }
+        validate_route(&self.method, &self.path)?;
         for (field, value) in [
             ("rule_source", &self.rule_source),
             ("test_ref", &self.test_ref),
         ] {
-            if value.as_ref().is_some_and(|value| {
-                value.is_empty() || value.trim() != value || value.chars().any(char::is_control)
-            }) {
+            if value
+                .as_deref()
+                .is_some_and(|value| !valid_reference(value))
+            {
                 return Err(format!(
                     "{field} must be a nonempty single-line reference or omitted"
                 ));
             }
         }
-        if self.review == Review::Approved
+        if self.is_approved()
             && (self.decision == Decision::Undecided || self.rule_source.is_none())
         {
             return Err(
@@ -98,7 +109,7 @@ impl Rule {
     }
 }
 
-pub fn check(matrix: &Matrix) -> Result<Value> {
+pub(crate) fn validate(matrix: &Matrix) -> Result<()> {
     if matrix.schema_version != 1 {
         return Err("Unsupported authorization matrix version".into());
     }
@@ -108,8 +119,6 @@ pub fn check(matrix: &Matrix) -> Result<Value> {
 
     let mut ids = HashSet::new();
     let mut rule_keys = HashSet::new();
-    let mut unresolved = Vec::new();
-    let mut missing_tests = Vec::new();
     for (index, rule) in matrix.rules.iter().enumerate() {
         let row = index + 1;
         rule.validate()
@@ -128,14 +137,24 @@ pub fn check(matrix: &Matrix) -> Result<Value> {
                 "Rule {row}: duplicate route, role, relationship, and action"
             ));
         }
-        if rule.review == Review::Draft {
-            unresolved.push(&rule.id);
-        }
-        if rule.test_ref.is_none() {
-            missing_tests.push(&rule.id);
-        }
     }
+    Ok(())
+}
 
+pub fn check(matrix: &Matrix) -> Result<Value> {
+    validate(matrix)?;
+    let unresolved: Vec<_> = matrix
+        .rules
+        .iter()
+        .filter(|rule| !rule.is_approved())
+        .map(|rule| &rule.id)
+        .collect();
+    let missing_tests: Vec<_> = matrix
+        .rules
+        .iter()
+        .filter(|rule| rule.test_ref.is_none())
+        .map(|rule| &rule.id)
+        .collect();
     Ok(json!({
         "schema_version": 1,
         "rule_count": matrix.rules.len(),
