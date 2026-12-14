@@ -1,6 +1,8 @@
 mod ledger;
+mod matrix;
 mod replay;
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::{
     env,
@@ -11,7 +13,7 @@ use std::{
 
 type Result<T> = std::result::Result<T, String>;
 
-fn read_json(path: &str) -> Result<Value> {
+fn read_json<T: DeserializeOwned>(path: &str) -> Result<T> {
     let file = std::fs::File::open(path).map_err(|_| "Cannot read JSON file".to_string())?;
     let mut bytes = Vec::new();
     file.take(2 * 1024 * 1024 + 1)
@@ -20,7 +22,7 @@ fn read_json(path: &str) -> Result<Value> {
     if bytes.len() > 2 * 1024 * 1024 {
         return Err("JSON input exceeds 2 MiB".into());
     }
-    serde_json::from_slice(&bytes).map_err(|_| "Invalid JSON file".into())
+    serde_json::from_slice(&bytes).map_err(|error| format!("Invalid JSON file: {error}"))
 }
 
 fn write_new(path: &str, value: &Value) -> Result<()> {
@@ -44,6 +46,12 @@ fn write_new(path: &str, value: &Value) -> Result<()> {
 
 fn run(args: &[String]) -> Result<()> {
     match args.first().map(String::as_str) {
+        Some("matrix-check") if args.len() == 2 => {
+            let report = matrix::check(&read_json(&args[1])?)?;
+            let output = serde_json::to_string_pretty(&report).map_err(|_| "Cannot encode report")?;
+            println!("{output}");
+            Ok(())
+        }
         Some("log-init") if args.len() == 4 => {
             let log = ledger::new_log(&args[2], &args[3]);
             ledger::validate_log(&log)?;
@@ -55,7 +63,7 @@ fn run(args: &[String]) -> Result<()> {
             Ok(())
         }
         Some("log-add") if args.len() == 4 => {
-            let mut log = read_json(&args[1])?;
+            let mut log: Value = read_json(&args[1])?;
             ledger::validate_log(&log)?;
             let finding = read_json(&args[2])?;
             ledger::validate_finding(&finding)?;
@@ -99,6 +107,7 @@ fn run(args: &[String]) -> Result<()> {
         _ => Err(concat!(
             "Usage:\n",
             "  seca replay CONFIG.json NEW-REPORT.json --authorized [--allow-remote]\n",
+            "  seca matrix-check MATRIX.json\n",
             "  seca log-init NEW-LOG.json TARGET SCOPE\n",
             "  seca log-add LOG.json FINDING.json NEW-LOG.json\n",
             "  seca log-check LOG.json\n",

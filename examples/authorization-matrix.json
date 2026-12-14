@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "orders-anonymous",
+      "method": "GET",
+      "path": "/orders",
+      "role": "anonymous",
+      "relationship": "none",
+      "action": "list",
+      "decision": "deny",
+      "review": "approved",
+      "rule_source": "eval/fixture/README.md#intended-rules",
+      "test_ref": "eval/test_fixture.py::FixtureTests::test_anonymous_rejected"
+    },
+    {
+      "id": "health-anonymous",
+      "method": "GET",
+      "path": "/health",
+      "role": "anonymous",
+      "relationship": "public",
+      "action": "read",
+      "decision": "allow",
+      "review": "approved",
+      "rule_source": "eval/fixture/README.md#intended-rules"
+    },
+    {
+      "id": "orders-admin",
+      "method": "GET",
+      "path": "/orders",
+      "role": "admin",
+      "relationship": "other_member",
+      "action": "list",
+      "decision": "undecided",
+      "review": "draft"
+    }
+  ]
+}

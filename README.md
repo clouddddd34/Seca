@@ -109,6 +109,10 @@ Reports omit raw URLs, bodies, headers, and token values. They contain observati
 
 For authenticated replay, set `SECA_REPLAY_ORIGIN` in the launch environment using the independently approved scheme, host, and port. Set dedicated `SECA_` token variables for disposable test accounts. Confirm the origin separately from the replay file before running the helper. Anonymous-only replay needs no credential environment configuration.
 
+## Authorization matrix
+
+Run `seca matrix-check examples/authorization-matrix.json` from the source checkout. It validates the versioned matrix and lists draft rules and missing test links in JSON. The included FastAPI example shows a reviewed rule with a test link, a reviewed rule missing a test link, and a rule awaiting a decision. See the [matrix format](security-audit/references/access-rules.md#store-the-matrix-in-the-repository).
+
 ## Findings log
 
 Copy the [template](security-audit/assets/finding.json) into your assessment workspace and replace its example text with actual observations. Using the installed CLI:
