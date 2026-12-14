@@ -62,4 +62,6 @@ Keep the generated log in the assessment workspace, not in the installed skill. 
 
 Report confirmed findings first, then clearly separated likely and unverified candidates. Each finding needs expected versus observed behavior, preconditions, evidence, a bounded reproduction, impact, and remediation. State tested coverage and gaps, including inaccessible roles or unavailable tools. Deduplicate common root causes while preserving affected locations.
 
+For confirmed unauthorized access, propose [temporary containment](references/access-rules.md#contain-exposure-while-the-fix-is-prepared) when the permanent fix needs more time. Identify which legitimate workflows the containment must preserve.
+
 When fixes are requested, make the smallest suitable change and add a meaningful regression check. Verify that the formerly failing case is blocked and legitimate behavior still works. Record whether the fix was proposed, applied, or actually retested; do not equate a patch with successful verification.

@@ -19,6 +19,33 @@ Use application-owned tests against synthetic fixtures. For example, a test repo
 
 For Supabase, inspect the configured Data API schemas, effective `anon` grants, and applicable [row-level security policies](https://supabase.com/docs/guides/database/postgres/row-level-security). Consider whether policies apply through the interface the app exposes, including relevant views or functions. A [publishable or legacy `anon` key](https://supabase.com/docs/guides/getting-started/api-keys) in the frontend identifies the client access path. Record specific policy conclusions separately from observations of frontend assets. If applicable policy evidence or visitor-role results are unavailable, state which access claim remains unverified.
 
+### Record only the evidence needed
+
+One identified private synthetic fixture returned to a role that should be denied is sufficient evidence for that specific rule failure when the test establishes the fixture identity, effective role, and expected decision. Record the Boolean outcome and test reference. Omit row contents and credentials. A passing public control and a withheld private fixture support a denial result for the tested case. If the private fixture is withheld and the public control fails, record the result as inconclusive.
+
+For existing app-owned tests in local or staging environments, optionally validate a redacted result with `node scripts/check-visitor-evidence.mjs RESULT.json` from the installed skill folder. The [helper](../scripts/check-visitor-evidence.mjs) reads a local result file and reports what it says. The test itself must establish the actor and fixture outcomes. The version 1 input has these fields:
+
+```json
+{
+  "schema_version": 1,
+  "environment": "staging",
+  "actor": "anonymous",
+  "fixtures": "synthetic",
+  "revision": "2222222222222222222222222222222222222222",
+  "test_ref": "authorization::anonymous_read",
+  "public_sample_visible": true,
+  "private_sample_visible": false
+}
+```
+
+## Contain exposure while the fix is prepared
+
+For a confirmed authorization failure, propose the narrowest temporary rule at the boundary that serves the data. Identify the affected read path, the role to restrict, and which public or authenticated workflows must keep working. If a browser can reach the data API directly, enforce the restriction there as well as through any app route that serves the same resource.
+
+For Supabase, a candidate containment is to remove anonymous read access to the affected private relation. Check for access inherited through `PUBLIC`, column grants, and alternate paths through views or functions. Preserve intended public reads through a separately reviewed interface exposing only approved data, and preserve legitimate authenticated roles where possible. Check dependencies before narrowing access, especially on public features already using the relation. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
+
+Use existing authorized regression evidence to check that the private synthetic fixture is withheld and that expected public and authenticated cases still work. Specify the owner of the temporary change, its replacement or removal condition, and a recovery option that preserves the private boundary. Report whether containment is proposed, applied, or verified.
+
 ## Store the matrix in the repository
 
 Run `seca matrix-check MATRIX.json` to validate a version 1 JSON matrix. See `examples/authorization-matrix.json` in the Seca source checkout for three rows drawn from the local FastAPI fixture. Use the route's uppercase HTTP method and exact framework path template, such as `/invoices/{invoice_id}`. Give each row a unique `id` and fill in `role`, `relationship`, and `action` with lowercase identifiers using letters, digits, underscores, or hyphens.
